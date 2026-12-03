@@ -22,7 +22,7 @@ DeepLab family of models for semantic segmentation.
 bb = Metalhead.create_model("timm/resnet50.tv2_in1k"; in_chans=3)
 
 DeepLabV3(ch_in, ch_out;    # input/output channels
-    backbone=nothing,       # backbone (if nothing, defaults to ResNet-101)
+    backbone=bb,            # backbone (if backbone=nothing, defaults to pre-trained ResNet-101)
     use_aux=false,          # auxiliary head
     aspp_rates=(6,12,18),   # aspp dilation rates
 )
