@@ -19,13 +19,13 @@ Default backbone is a pretrained ResNet-101 (`timm/resnet101.tv2_in1k`) with
 
 # Examples
 ```julia
-model = DeepLabV3()                  # 3 → 19
-model = DeepLabV3(1, 2)              # 1-channel input, 2 classes
+model = DeepLabV3(3, 19)              # 3-channels input, 19 classes output
+
 bb = Metalhead.create_model("timm/resnet50.tv2_in1k"; in_chans=3)
 model = DeepLabV3(3, 19; backbone=bb, use_aux=true)
 ```
 """
-function DeepLabV3(ch_in::Int=3, ch_out::Int=19;
+function DeepLabV3(ch_in::Int, ch_out::Int;
                    backbone=nothing,
                    use_aux::Bool=false,
                    aspp_rates::NTuple{3,Int}=(6, 12, 18))
