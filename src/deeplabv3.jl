@@ -12,10 +12,8 @@ end
 
 DeepLabV3 model.
 
-Default backbone is a pretrained ResNet-101 (`timm/resnet101.tv2_in1k`) with
-`in_chans=ch_in`. Pass any Metalhead 0.10 model that supports
-`forward_intermediates` as `backbone` if you want a different one
-(e.g. ResNet-50).
+Pass any Metalhead.jl 0.10 model that supports `forward_intermediates` as `backbone`,
+otherwise the default backbone is a pre-trained ResNet-101.
 
 # Examples
 ```julia
