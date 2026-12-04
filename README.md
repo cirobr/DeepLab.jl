@@ -6,49 +6,54 @@
 
 DeepLab family of models for semantic segmentation.
 
-
 ## DeepLabV3
 
 ### Reference
-* "Rethinking Atrous Convolution for Semantic Image Segmentation" ([arXiv](https://arxiv.org/abs/1706.05587)). Authors: Liang-Chieh Chen, George Papandreou, Florian Schroff, Hartwig Adam
+* "Rethinking Atrous Convolution for Semantic Image Segmentation" ([arXiv](https://arxiv.org/abs/1706.05587)).  
+  Authors: Liang-Chieh Chen, George Papandreou, Florian Schroff, Hartwig Adam
+
+### Implementation details
+In the original paper the ResNet encoder is modified (atrous convolution in the later stages) so that the ASPP block effectively replaces the classification head and operates on denser feature maps.  
+
+In this implementation the Metalhead 0.10 backbone is kept **completely untouched** (standard output stride = 32) and is simply chained with the ASPP module + final 1×1 classifier. The original classification head is discarded.
+
+Default backbone is a pretrained ResNet-101 (`timm/resnet101.tv2_in1k`).  
+Any Metalhead 0.10 model that supports `forward_intermediates` can be passed as the `backbone` argument (e.g. ResNet-50).
+
+ASPP rates are programmable. Output stride is currently fixed at 32 (Metalhead’s ResNet port does not yet expose dilation / output-stride control).
 
 ### Syntax
 
 ```julia
-DeepLabV3(ch_in=3, ch_out=19;              # input/output channels
-    backbone=ResNet(50; pretrain=false),   # backbone
-    use_aux=false,                         # auxiliary head
-    aux_index=4,                           # index for aux head extraction
-    aspp_rates=(6,12,18),                  # aspp dilation rates
+using DeepLab, Metalhead
+
+# explicit backbone (optional)
+bb = Metalhead.create_model("timm/resnet50.tv2_in1k"; in_chans=3)
+
+# model instantiation
+model = DeepLabV3(ch_in, ch_out;          # input / output channels
+    backbone = bb,                        # nothing → pretrained ResNet-101
+    use_aux = false,                      # auxiliary classifier head
+    aspp_rates = (6, 12, 18),             # ASPP dilation rates
 )
 ```
 
-Generalized aux head loss function detection (example):
+### Auxiliary-head loss (example)
 
 ```julia
 function lossfn(model, X, y)
-      if isnothing(model.aux_classifier)
-            yhat = model(X)
-            return Flux.mse(yhat, y)
-      else
-            yhat, aux = model(X, Val(:aux))
-            return Flux.mse(yhat, y) + 0.4f0 * Flux.mse(aux, y)
-      end
+    if isnothing(model.aux_classifier)
+        yhat = model(X)
+        return Flux.mse(yhat, y)
+    else
+        yhat, aux = model(X, Val(:aux))
+        return Flux.mse(yhat, y) + 0.4f0 * Flux.mse(aux, y)
+    end
 end
 ```
 
-Convenience backbones:
-
-```julia
-backbone=bb32  # ImageNet-pretrained ResNet-50 backbone (output stride=32, imported from Metalhead.jl)
-backbone=bb16  # DeepLabv3 standard backbone, non-pretrained (OS=16)
-backbone=bb8   # Non-pretrained ResNet-50 backbone, higher resolution (OS=8)
-```
-
-
 ## Credits
-Credits for the original architecture go to the references' authors, as aforementioned.
-
-Credits for the implementation in Julia/Flux go to Ciro B Rosa.
-* GitHub: https://github.com/cirobr
-* LinkedIn: https://www.linkedin.com/in/cirobrosa/
+- Original architecture: Liang-Chieh Chen et al. (DeepLabv3 paper).
+- Julia/Flux implementation: Ciro B Rosa.  
+  - GitHub: https://github.com/cirobr  
+  - LinkedIn: https://www.linkedin.com/in/cirobrosa/
