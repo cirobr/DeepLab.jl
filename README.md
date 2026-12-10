@@ -17,8 +17,7 @@ In the original paper the ResNet encoder is modified (atrous convolution in the 
 
 In this implementation the Metalhead 0.10 backbone is kept **completely untouched** (standard output stride = 32) and is simply chained with the ASPP module + final 1×1 classifier. The original classification head is discarded.
 
-Default backbone is a pretrained ResNet-101 (`timm/resnet101.tv2_in1k`).  
-Any Metalhead 0.10 model that supports `forward_intermediates` can be passed as the `backbone` argument (e.g. ResNet-50).
+Default backbone is a pretrained ResNet-101 (timm/resnet101.tv2_in1k). Any Metalhead 0.10 model that supports `forward_intermediates` can be passed as the `backbone` argument (e.g. ResNet-50).
 
 ASPP rates are programmable. Output stride is currently fixed at 32 (Metalhead’s ResNet port does not yet expose dilation / output-stride control).
 
@@ -36,6 +35,13 @@ model = DeepLabV3(ch_in, ch_out;          # input / output channels
     use_aux = false,                      # auxiliary classifier head
     aspp_rates = (6, 12, 18),             # ASPP dilation rates
 )
+```
+
+### Backbone freezing (example)
+```julia
+opt = Flux.Adam()
+opt_state = Flux.setup(opt, model)
+Flux.freeze!(opt_state.backbone)
 ```
 
 ### Auxiliary-head loss (example)
@@ -67,7 +73,7 @@ DeepLabV3Plus extends DeepLabV3 with a lightweight decoder and a skip connection
 - A final 1×1 classifier produces the logits, which are upsampled to the input resolution.
 - The Metalhead backbone remains untouched (output stride = 32). The decoder recovers spatial detail via the skip connection.
 
-Default backbone is a pretrained ResNet-101. Any Metalhead 0.10 model supporting `forward_intermediates` can be supplied.
+Default backbone is a pretrained ResNet-101 (timm/resnet101.tv2_in1k). Any Metalhead 0.10 model that supports `forward_intermediates` can be passed as the `backbone` argument (e.g. ResNet-50).
 
 ### Syntax
 
@@ -83,20 +89,6 @@ model = DeepLabV3Plus(ch_in, ch_out;      # input / output channels
     use_aux = false,                      # auxiliary classifier head
     aspp_rates = (6, 12, 18),             # ASPP dilation rates
 )
-```
-
-### Auxiliary-head loss (example)
-
-```julia
-function lossfn(model, X, y)
-    if isnothing(model.aux_classifier)
-        yhat = model(X)
-        return Flux.mse(yhat, y)
-    else
-        yhat, aux = model(X, Val(:aux))
-        return Flux.mse(yhat, y) + 0.4f0 * Flux.mse(aux, y)
-    end
-end
 ```
 
 ## Credits
