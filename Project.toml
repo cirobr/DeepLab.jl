@@ -1,6 +1,6 @@
 name = "DeepLab"
 uuid = "8af1ee66-1bb0-4cc4-8b8b-98ac44bdf12f"
-version = "0.0.1"
+version = "0.0.2"
 authors = ["Ciro B Rosa <ciro.rosa@alumni.usp.br>"]
 
 [deps]
