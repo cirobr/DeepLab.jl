@@ -1,5 +1,6 @@
 ### v0.0.3
 * Added auxiliary head for DeepLabV3Plus.
+* Added tests for aux head.
 
 ### v0.0.2
 * Add DeepLabV3Plus model.
