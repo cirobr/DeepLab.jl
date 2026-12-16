@@ -10,6 +10,17 @@ struct DeepLabV3Plus
     aux_idx::Int
 end
 
+"""
+    DeepLabV3Plus(ch_in=3, ch_out=19; backbone=nothing, use_aux=false, aspp_rates=(6,12,18))
+
+DeepLabV3+ model.
+
+Default backbone is a pretrained ResNet-101. Pass any Metalhead 0.10 model
+that supports `forward_intermediates` as `backbone` if desired.
+
+The auxiliary head (when enabled) is attached to an intermediate feature map
+and can be used during training via `model(x, Val(:aux))`.
+"""
 function DeepLabV3Plus(ch_in::Int=3, ch_out::Int=19;
                        backbone=nothing,
                        use_aux::Bool=false,
@@ -56,7 +67,9 @@ function DeepLabV3Plus(ch_in::Int=3, ch_out::Int=19;
     if use_aux
         aux_classifier = Chain(
             Conv((3,3), size(aux_feat, 3) => 256; pad=1, bias=false),
-            BatchNorm(256), relu, Dropout(0.1),
+            BatchNorm(256),
+            relu,
+            Dropout(0.1),
             Conv((1,1), 256 => ch_out)
         )
     end
@@ -84,4 +97,27 @@ function (m::DeepLabV3Plus)(x)
     logits = m.classifier(decoded)
 
     return Flux.upsample_bilinear(logits; size=size(x)[1:2])
+end
+
+function (m::DeepLabV3Plus)(x, ::Val{:aux})
+    isnothing(m.aux_classifier) &&
+        error("Model was built without auxiliary head (use_aux=false)")
+
+    inter = Metalhead.forward_intermediates(m.backbone, x;
+                                            indices=(m.low_idx, m.aux_idx, m.main_idx),
+                                            intermediates_only=true)
+    low_feat, aux_feat, main_feat = inter
+
+    # Main path (same as above)
+    aspp_out = m.aspp(main_feat)
+    aspp_out = Flux.upsample_bilinear(aspp_out; size=size(low_feat)[1:2])
+    low = m.low_level_conv(low_feat)
+    cat_feat = cat(aspp_out, low; dims=3)
+    decoded = m.decoder(cat_feat)
+    main_logits = Flux.upsample_bilinear(m.classifier(decoded); size=size(x)[1:2])
+
+    # Auxiliary path
+    aux_logits = Flux.upsample_bilinear(m.aux_classifier(aux_feat); size=size(x)[1:2])
+
+    return main_logits, aux_logits
 end
