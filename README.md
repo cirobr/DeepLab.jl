@@ -45,7 +45,6 @@ Flux.freeze!(opt_state.backbone)
 ```
 
 ### Auxiliary-head loss (example)
-
 ```julia
 function lossfn(model, X, y)
     if isnothing(model.aux_classifier)
