@@ -1,3 +1,6 @@
+### v0.1.0
+* Project released to Julia Registrator.
+
 ### v0.0.3
 * Added auxiliary head for DeepLabV3Plus.
 * Added tests for aux head.
