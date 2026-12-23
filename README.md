@@ -21,16 +21,23 @@ Default backbone is a pretrained ResNet-101 (timm/resnet101.tv2_in1k). Any Metal
 
 ASPP rates are programmable. Output stride is currently fixed at 32 (Metalhead’s ResNet port does not yet expose dilation / output-stride control).
 
-### Syntax
+## Installation
 
 ```julia
-using DeepLab, Metalhead
+using Pkg
+Pkg.add("DeepLab")
+```
+
+### Model instantiation
+
+```julia
+using DeepLab, Metalhead, Flux
 
 # explicit backbone (optional)
 bb = Metalhead.create_model("timm/resnet50.tv2_in1k"; in_chans=3)
 
 # model instantiation
-model = DeepLabV3(ch_in, ch_out;          # input / output channels
+model = DeepLabV3(3, 19;                  # input / output channels
     backbone = bb,                        # nothing → pretrained ResNet-101
     use_aux = false,                      # auxiliary classifier head
     aspp_rates = (6, 12, 18),             # ASPP dilation rates
@@ -74,16 +81,16 @@ DeepLabV3Plus extends DeepLabV3 with a lightweight decoder and a skip connection
 
 Default backbone is a pretrained ResNet-101 (timm/resnet101.tv2_in1k). Any Metalhead 0.10 model that supports `forward_intermediates` can be passed as the `backbone` argument (e.g. ResNet-50).
 
-### Syntax
+### Model instantiation
 
 ```julia
-using DeepLab, Metalhead
+using DeepLab, Metalhead, Flux
 
 # explicit backbone (optional)
 bb = Metalhead.create_model("timm/resnet50.tv2_in1k"; in_chans=3)
 
 # model instantiation
-model = DeepLabV3Plus(ch_in, ch_out;      # input / output channels
+model = DeepLabV3Plus(3, 19;              # input / output channels
     backbone = bb,                        # nothing → pretrained ResNet-101
     use_aux = false,                      # auxiliary classifier head
     aspp_rates = (6, 12, 18),             # ASPP dilation rates
